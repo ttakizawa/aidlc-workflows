@@ -202,7 +202,29 @@ data-quality 拡張の Verification を実行可能物として回す skill。�
 | Epic PR | `unit/…` → `develop`/staging | 全 CI・DEV データで dbt run + **DQ-01〜06 テスト**・人手 QA×エンジニア承認 |
 | Release | staging → `main` | リリース PR・2 承認＋コードオーナー・PROD デプロイ後の疎通確認（既存 `/x1:*-prod-release` と接続） |
 
-human-on-the-loop は原則 7 に従い漸進的に広げる。初期は Intent 確定・スキーマ変更承認・PROD リリース・SA 権限を人間ゲートに残し、DQ ルールが実行可能物として充実した範囲から DEV 検証の自己停止を広げる。
+### チーム承認ゲート（3 層）
+
+v2 の `/aidlc` は各ステージ後に「Approve / Request Changes」で停止するが、これは**ローカルの 1 人**に対する対話ゲートで、承認者＝オペレータ本人になる。チーム承認は、**v2 のステージ停止を GitHub PR の承認に橋渡しし、branch protection と CI で外付けする**（v2 内部は改造しない）。詳細は [ADR 0003](adr/0003-team-approval-gates.md)。
+
+| 層 | 何を承認するか | 承認者 | 承認の場 |
+|----|--------------|--------|---------|
+| A. 判断ゲート | 何をなぜ作るか（Intent）／どう作るか（Design・スキーマ） | 人間 | 設計 PR |
+| A'. 検証方法ゲート | **何をもって正しいとするか**＝適用 DQ ルール・閾値・受入基準 | 人間 | 設計 PR |
+| B. 検証実行ゲート | 生成物が A' の基準を満たすか | 機械（CI が DQ-01〜06 実行） | 実装 PR の status check |
+
+**v2 フローへの接続**
+
+- **設計 PR（A + A'）**: Inception の Design / Architecture 成果物（`aidlc/spaces/.../inception/`）と、検証方法を記した `docs/specs/<pipeline>.md` の事後条件表を PR に出す。approve されるまで Construction に進まない。
+- **実装 PR（B + 人間）**: Construction は **`gate every Bolt`** で実行（`continue autonomously` にしない）。生成コード + dbt test / SQL アサーションを `bolt/… → unit/…` PR に出し、CI が DQ-01〜06 を blocking 実行 + レビュアー approve。
+- **リリース PR**: `→ main` に 2 approve + CODEOWNERS + PROD 疎通確認。
+
+**強制手段**
+
+1. **A' の仕組み化**: Design ステージの完了条件に「適用 DQ ルール・閾値・受入基準を `docs/specs/<pipeline>.md` の事後条件表に明記」を入れる。
+2. **人間ゲート**: GitHub branch protection（`main`/`develop` 直 push 禁止、Required reviewers、CODEOWNERS でスキーマ定義・拡張ルール変更に必須レビュアー）。
+3. **機械ゲート**: Required status checks。`dq-verify` skill のロジック（dbt test / SQL アサーション）を CI ジョブ化し、1 つでも fail なら merge ブロック。
+
+**分業（human-on-the-loop）**: 人間は A'（検証方法の定義）を承認し、機械は B（その定義に照らした判定）を実行する。原則 7 に従い、**A' を人間が承認して固めた範囲**で B の自律を漸進的に広げる。初期は Intent 確定・スキーマ変更承認・PROD リリース・SA 権限を人間ゲートに残す。
 
 ---
 

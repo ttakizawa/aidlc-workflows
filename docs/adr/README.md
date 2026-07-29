@@ -15,3 +15,4 @@
 |-----|---------|--------|
 | [0001](0001-adopt-aidlc-2.0-gcp-arrangement.md) | AI-DLC 2.0 の GCP データ基盤アレンジ採用 | Accepted |
 | [0002](0002-consolidate-design-docs-in-git.md) | 設計ドキュメントの Git 一本化 | Accepted |
+| [0003](0003-team-approval-gates.md) | チーム承認ゲート（3 層） | Accepted |
